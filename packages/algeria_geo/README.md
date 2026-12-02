@@ -2,10 +2,15 @@
 
 [![CI](https://github.com/naeimDz/algeria_geo/actions/workflows/ci.yml/badge.svg)](https://github.com/naeimDz/algeria_geo/actions/workflows/ci.yml)
 [![pub](https://img.shields.io/pub/v/algeria_geo.svg)](https://pub.dev/packages/algeria_geo)
+[![Live Demo](https://img.shields.io/badge/demo-live%20web-10B981)](https://naeimdz.github.io/algeria_geo/)
 
 Offline interactive Flutter vector map, OKLab choropleth scales, and cascading bilingual location picker for Algeria's **69 wilayas** and **1,541 communes**, built on [`algeria_geo_core`](https://pub.dev/packages/algeria_geo_core).
 
 Renders directly with `CustomPainter` and `dart:ui.Path` — no `flutter_svg`, no async asset loading, and no network map tiles.
+
+![algeria_geo OKLab Choropleth & Location Picker](https://raw.githubusercontent.com/naeimDz/algeria_geo/main/assets/algeria_geo_preview.png)
+
+![48 / 58 / 69 Administrative Waves & Adjacency Focus](https://raw.githubusercontent.com/naeimDz/algeria_geo/main/assets/algeria_geo_eras.png)
 
 ## Features
 
