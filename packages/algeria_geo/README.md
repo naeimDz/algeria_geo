@@ -79,6 +79,11 @@ class AlgeriaChoroplethView extends StatelessWidget {
 | `AlgeriaLocationPicker` | Synchronous bilingual AR/FR cascading wilaya and commune picker |
 | `FlutterWilayaPathCache` | Cached `dart:ui.Path` geometry decoded from `algeria_geo_core` |
 
+## Live Demo & Use-Case Guide
+
+- **[Interactive Web Sandbox](https://naeimdz.github.io/algeria_geo/)** — Test all map modes, neighbor clustering, legacy migration, and offline GPS geofencing live.
+- **[Real-World Use Cases & Cookbook](https://github.com/naeimDz/algeria_geo/blob/main/doc/USE_CASES.md)** — End-to-end production examples for checkout pickers, heatmaps, hub routing, and PNG report exports.
+
 ## Data Precision & Licensing
 
 - **Geometry precision:** Bundled boundaries are simplified for offline visualization and approximate geofencing; they are not a legal cadastre (~1–2 km tolerance near borders).

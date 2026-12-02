@@ -67,6 +67,11 @@ void main() {
 | `AlgeriaGeometry.instance.wilayaAtCoordinate` | `geometry.dart` | Offline point-in-polygon lookup from WGS84 coordinates |
 | `AlgeriaGeometry.instance.isInsideWilaya` | `geometry.dart` | Single-wilaya polygon containment check |
 
+## Use Cases & Live Demo
+
+- **[Real-World Use Cases & Scenarios](https://github.com/naeimDz/algeria_geo/blob/main/doc/USE_CASES.md)** — End-to-end production examples for `48/58 -> 69` database migration, offline courier geofencing, hub topology checks, and nearest-commune lookup.
+- **[Interactive Web Sandbox](https://naeimdz.github.io/algeria_geo/)** — Try all core queries visually alongside the Flutter map SDK.
+
 ## Data Precision & Licensing
 
 - **Geometry precision:** Vector polygons are simplified for compact offline distribution and are not a legal cadastre (~1–2 km tolerance near inter-wilaya borders).

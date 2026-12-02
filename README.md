@@ -36,6 +36,11 @@ dependencies:
   algeria_geo_core: ^0.1.0
 ```
 
+## Documentation & Live Demo
+
+- **[Live Interactive Sandbox](https://naeimdz.github.io/algeria_geo/)** — Try the 69-wilaya map, OKLab choropleth scales (`sequential`, `diverging`, `threshold`), `48/58 -> 69` migration simulator, and offline geofencing directly in your browser.
+- **[Real-World Use Cases & Scenarios](doc/USE_CASES.md)** — End-to-end production guide covering checkout pickers, database migration, driver GPS geofencing, hub routing topology, nearest relay search, and PNG report exports.
+
 ## Notes on Data & Precision
 
 - **Simplified geometry:** Bundled wilaya polygons are simplified for compact offline use and fast rendering. They are not a legal cadastre; coordinates within ~1–2 km of an inter-wilaya border may resolve to a neighboring wilaya.
