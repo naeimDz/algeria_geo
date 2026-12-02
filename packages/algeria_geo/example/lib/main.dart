@@ -1,4 +1,5 @@
 import 'package:algeria_geo/algeria_geo.dart';
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 void main() => runApp(const AlgeriaGeoExampleApp());

@@ -1,4 +1,6 @@
 import 'package:algeria_geo_core/algeria_geo_core.dart';
+// Retained for Flutter >=3.27 compatibility prior to the 3.47 material_ui split.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 
 /// Combined administrative selection emitted by [AlgeriaLocationPicker].

@@ -3,6 +3,8 @@ import 'dart:typed_data';
 import 'dart:ui' as ui;
 
 import 'package:algeria_geo_core/geometry.dart';
+// Retained for Flutter >=3.27 compatibility prior to the 3.47 material_ui split.
+// ignore: deprecated_member_use
 import 'package:flutter/material.dart';
 import 'package:flutter/rendering.dart';
 
@@ -337,6 +339,7 @@ class _AlgeriaMapState extends State<AlgeriaMap> {
     final pathCache = FlutterWilayaPathCache.instance;
     final pulseAnim =
         widget.pulseAnimation ?? const AlwaysStoppedAnimation<double>(0.45);
+    final defaultFontFamily = DefaultTextStyle.of(context).style.fontFamily;
     final hoveredWilaya =
         _hoveredCode == null ? null : geo.wilayaByCode(_hoveredCode!);
     final paddedSelected = widget.selectedWilayaCode == null
@@ -397,7 +400,7 @@ class _AlgeriaMapState extends State<AlgeriaMap> {
                             child: Stack(
                               fit: StackFit.expand,
                               children: [
-                                // Static polygon & Polylabel layer cached in GPU texture.
+                                // Static polygon layer cached in GPU texture.
                                 RepaintBoundary(
                                   child: CustomPaint(
                                     size: size,
@@ -409,24 +412,36 @@ class _AlgeriaMapState extends State<AlgeriaMap> {
                                       selectedCode: paddedSelected,
                                       hoveredCode: _hoveredCode,
                                       highlightedCodes: widget.highlightedCodes,
-                                      showWilayaCodes: widget.showWilayaCodes,
                                       borderColor: widget.borderColor,
                                       selectedBorderColor:
                                           widget.selectedBorderColor,
                                     ),
                                   ),
                                 ),
-                                // Dynamic GPS pins & radar pulses layer (60fps isolated).
-                                if (widget.pins.isNotEmpty)
+                                // Zoom-aware LOD labels + dynamic GPS pins layer.
+                                if (widget.showWilayaCodes ||
+                                    widget.pins.isNotEmpty)
                                   AnimatedBuilder(
-                                    animation: pulseAnim,
+                                    animation: Listenable.merge([
+                                      pulseAnim,
+                                      _transformController,
+                                    ]),
                                     builder: (context, _) {
                                       return CustomPaint(
                                         size: size,
-                                        painter: _DynamicPinsPainter(
+                                        painter: _DynamicMapOverlayPainter(
                                           geo: geo,
+                                          showWilayaCodes:
+                                              widget.showWilayaCodes,
+                                          selectedCode: paddedSelected,
+                                          hoveredCode: _hoveredCode,
+                                          highlightedCodes:
+                                              widget.highlightedCodes,
+                                          fontFamily: defaultFontFamily,
                                           pins: widget.pins,
                                           pulsePhase: pulseAnim.value,
+                                          zoomScale: _transformController.value
+                                              .getMaxScaleOnAxis(),
                                           borderColor: widget.borderColor,
                                         ),
                                       );
@@ -645,7 +660,6 @@ class _StaticWilayaMapPainter extends CustomPainter {
     required this.selectedCode,
     required this.hoveredCode,
     required this.highlightedCodes,
-    required this.showWilayaCodes,
     required this.borderColor,
     required this.selectedBorderColor,
   });
@@ -656,7 +670,6 @@ class _StaticWilayaMapPainter extends CustomPainter {
   final String? selectedCode;
   final String? hoveredCode;
   final Set<String> highlightedCodes;
-  final bool showWilayaCodes;
   final Color borderColor;
   final Color selectedBorderColor;
 
@@ -678,7 +691,7 @@ class _StaticWilayaMapPainter extends CustomPainter {
     final selectedStroke = Paint()
       ..style = PaintingStyle.stroke
       ..color = selectedBorderColor
-      ..strokeWidth = 2.4 / fit.scale
+      ..strokeWidth = 2.2 / fit.scale
       ..strokeJoin = StrokeJoin.round;
 
     final hasFilter = highlightedCodes.isNotEmpty;
@@ -711,29 +724,6 @@ class _StaticWilayaMapPainter extends CustomPainter {
       }
     }
 
-    if (showWilayaCodes) {
-      for (final w in geo.wilayas) {
-        final screenW = w.bounds.width * fit.scale;
-        final isFocus = w.code == selectedCode ||
-            w.code == hoveredCode ||
-            w.era == WilayaEra.reformed69;
-        if (screenW < 24 && !isFocus) continue;
-        final tp = TextPainter(
-          text: TextSpan(
-            text: w.code,
-            style: TextStyle(
-              color: Colors.white.withValues(alpha: isFocus ? 0.95 : 0.72),
-              fontSize: (isFocus ? 11.0 : 9.0) / fit.scale,
-              fontWeight: FontWeight.w700,
-            ),
-          ),
-          textDirection: TextDirection.ltr,
-        )..layout();
-        final center = Offset(w.labelCenter.x, w.labelCenter.y);
-        tp.paint(canvas, center - Offset(tp.width / 2, tp.height / 2));
-      }
-    }
-
     canvas.restore();
   }
 
@@ -742,41 +732,136 @@ class _StaticWilayaMapPainter extends CustomPainter {
       oldDelegate.selectedCode != selectedCode ||
       oldDelegate.hoveredCode != hoveredCode ||
       oldDelegate.highlightedCodes != highlightedCodes ||
-      oldDelegate.showWilayaCodes != showWilayaCodes ||
       oldDelegate.borderColor != borderColor ||
       oldDelegate.selectedBorderColor != selectedBorderColor ||
       oldDelegate.geo != geo;
 }
 
-class _DynamicPinsPainter extends CustomPainter {
-  _DynamicPinsPainter({
+class _DynamicMapOverlayPainter extends CustomPainter {
+  _DynamicMapOverlayPainter({
     required this.geo,
+    required this.showWilayaCodes,
+    required this.selectedCode,
+    required this.hoveredCode,
+    required this.highlightedCodes,
+    required this.fontFamily,
     required this.pins,
     required this.pulsePhase,
+    required this.zoomScale,
     required this.borderColor,
   });
 
   final AlgeriaGeo geo;
+  final bool showWilayaCodes;
+  final String? selectedCode;
+  final String? hoveredCode;
+  final Set<String> highlightedCodes;
+  final String? fontFamily;
   final List<AlgeriaMapPin> pins;
   final double pulsePhase;
+  final double zoomScale;
   final Color borderColor;
+
+  int _priorityScore(Wilaya w) {
+    if (w.code == selectedCode) return 3;
+    if (w.code == hoveredCode) return 2;
+    if (highlightedCodes.contains(w.code)) return 1;
+    return 0;
+  }
 
   @override
   void paint(Canvas canvas, Size size) {
     final fit = _MapFitTransform.forSize(size, geo.viewBox);
+    final effectiveScale = fit.scale * math.max(1.0, zoomScale);
 
     canvas.save();
     canvas.translate(fit.dx, fit.dy);
     canvas.scale(fit.scale, fit.scale);
 
+    if (showWilayaCodes) {
+      final hasFilter = highlightedCodes.isNotEmpty;
+      final ordered = geo.wilayas.toList(growable: false)
+        ..sort((a, b) {
+          final p = _priorityScore(b).compareTo(_priorityScore(a));
+          if (p != 0) return p;
+          return b.svgArea.compareTo(a.svgArea);
+        });
+
+      final placedRects = <Rect>[];
+      final pad = 4.0 / effectiveScale;
+
+      for (final w in ordered) {
+        final isFocus = w.code == selectedCode || w.code == hoveredCode;
+        final isDimmed = hasFilter && !highlightedCodes.contains(w.code);
+        final apparentW = w.bounds.width * effectiveScale;
+        final apparentH = w.bounds.height * effectiveScale;
+        final apparentArea = w.svgArea * effectiveScale * effectiveScale;
+
+        if (!isFocus) {
+          if (apparentW < 34 || apparentH < 22 || apparentArea < 680) {
+            continue;
+          }
+          if (isDimmed && apparentArea < 1600) {
+            continue;
+          }
+        }
+
+        // Offset slightly downward if a pin sits near the Polylabel center.
+        var center = Offset(w.labelCenter.x, w.labelCenter.y);
+        for (final pin in pins) {
+          final pPt = geo.bbox.project(pin.latitude, pin.longitude);
+          final dx = (pPt.x - center.dx) * effectiveScale;
+          final dy = (pPt.y - center.dy) * effectiveScale;
+          if (dx * dx + dy * dy < 196.0) {
+            center = Offset(center.dx, center.dy + (13.0 / effectiveScale));
+            break;
+          }
+        }
+
+        final alpha = isFocus ? 0.98 : (isDimmed ? 0.32 : 0.82);
+        final tp = TextPainter(
+          text: TextSpan(
+            text: w.code,
+            style: TextStyle(
+              fontFamily: fontFamily,
+              color: Colors.white.withValues(alpha: alpha),
+              fontSize: (isFocus ? 11.0 : 9.5) / effectiveScale,
+              fontWeight: isFocus ? FontWeight.w800 : FontWeight.w700,
+              shadows: [
+                Shadow(
+                  color: const Color(0xDD070D19),
+                  blurRadius: 3.0 / effectiveScale,
+                ),
+              ],
+            ),
+          ),
+          textDirection: TextDirection.ltr,
+        )..layout();
+
+        final topLeft = center - Offset(tp.width / 2, tp.height / 2);
+        final rect = Rect.fromLTWH(
+          topLeft.dx - pad,
+          topLeft.dy - pad,
+          tp.width + pad * 2,
+          tp.height + pad * 2,
+        );
+
+        if (!isFocus && placedRects.any((r) => r.overlaps(rect))) {
+          continue;
+        }
+        placedRects.add(rect);
+        tp.paint(canvas, topLeft);
+      }
+    }
+
     for (final pin in pins) {
       final projected = geo.bbox.project(pin.latitude, pin.longitude);
       final pt = Offset(projected.x, projected.y);
-      final r = pin.radius / fit.scale;
+      final r = pin.radius / effectiveScale;
       if (pin.pulse) {
         final ringPaint = Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.6 / fit.scale
+          ..strokeWidth = 1.6 / effectiveScale
           ..color = pin.color.withValues(alpha: (1.0 - pulsePhase) * 0.85);
         canvas.drawCircle(pt, r * (1.2 + 2.2 * pulsePhase), ringPaint);
       }
@@ -786,7 +871,7 @@ class _DynamicPinsPainter extends CustomPainter {
         r,
         Paint()
           ..style = PaintingStyle.stroke
-          ..strokeWidth = 1.2 / fit.scale
+          ..strokeWidth = 1.2 / effectiveScale
           ..color = borderColor,
       );
     }
@@ -795,8 +880,15 @@ class _DynamicPinsPainter extends CustomPainter {
   }
 
   @override
-  bool shouldRepaint(covariant _DynamicPinsPainter oldDelegate) =>
+  bool shouldRepaint(covariant _DynamicMapOverlayPainter oldDelegate) =>
+      oldDelegate.showWilayaCodes != showWilayaCodes ||
+      oldDelegate.selectedCode != selectedCode ||
+      oldDelegate.hoveredCode != hoveredCode ||
+      oldDelegate.highlightedCodes != highlightedCodes ||
+      oldDelegate.fontFamily != fontFamily ||
       oldDelegate.pins != pins ||
       oldDelegate.pulsePhase != pulsePhase ||
-      oldDelegate.borderColor != borderColor;
+      oldDelegate.zoomScale != zoomScale ||
+      oldDelegate.borderColor != borderColor ||
+      oldDelegate.geo != geo;
 }
