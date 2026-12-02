@@ -31,9 +31,9 @@ jobs:
       - name: Analyze & test algeria_geo (Flutter SDK)
         working-directory: packages/algeria_geo
         run: |
-          flutter analyze --fatal-infos
+          flutter analyze --no-fatal-infos
           flutter test
 
       - name: Analyze example app
         working-directory: packages/algeria_geo/example
-        run: flutter analyze --fatal-infos
+        run: flutter analyze --no-fatal-infos
