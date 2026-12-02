@@ -1,0 +1,34 @@
+THIRD-PARTY DATA & LICENSING NOTICE
+===================================
+
+1. SOURCE CODE LICENSE (MIT)
+----------------------------
+All Dart and Flutter source code in `algeria_geo_core` and `algeria_geo`
+(parsers, algorithms, widgets, controllers, build tools, and tests) is licensed
+under the MIT License (see `LICENSE`).
+
+2. BUNDLED GEOGRAPHIC & ADMINISTRATIVE DATASETS (DUAL ATTRIBUTION)
+------------------------------------------------------------------
+The compiled administrative tables and vector boundaries bundled in
+`algeria_geo_core` are derived from the following open-source datasets:
+
+- `test-bit-sys/algeria-geo` (MIT License)
+  Administrative records for Algeria's 69 wilayas, 538 indexed daïras,
+  and 1,541 communes (names, ONS codes, Algérie Poste postal codes, WGS84
+  coordinates, and 48/58/69 reform mappings).
+  Note on daïra count: Algiers (wilaya `16`) uses circonscriptions
+  administratives rather than standard daïras and therefore has `0` entries in
+  the daïra table (total `538` indexed daïras across the remaining 68 wilayas).
+
+- `chemsallioua/Algeria69WilayaMap` (MIT License)
+  Vector SVG boundary geometry for Algeria's 69 wilayas (`algeria-69.svg`).
+
+- OpenStreetMap Contributors — Open Database License (ODbL 1.0)
+  Base geographic coordinates and boundary geometries originate from
+  OpenStreetMap (`© OpenStreetMap contributors`, https://www.openstreetmap.org/copyright),
+  licensed under the Open Database License (ODbL 1.0:
+  https://opendatacommons.org/licenses/odbl/1-0/).
+
+When distributing applications or derivative geographic databases built on
+these bundled datasets, preserve this `NOTICE` file and display appropriate
+OpenStreetMap attribution (`© OpenStreetMap contributors`).

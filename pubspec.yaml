@@ -1,0 +1,13 @@
+name: algeria_geo_workspace
+publish_to: none
+
+environment:
+  sdk: '>=3.6.0 <4.0.0'
+
+workspace:
+  - packages/algeria_geo_core
+  - packages/algeria_geo
+  - packages/algeria_geo/example
+
+dev_dependencies:
+  algeria_geo_core: ^0.1.0

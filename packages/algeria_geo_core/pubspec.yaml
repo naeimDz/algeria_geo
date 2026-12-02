@@ -1,0 +1,23 @@
+name: algeria_geo_core
+description: >-
+  Pure Dart offline geospatial core for Algeria's 69 wilayas and 1,541 communes:
+  Polylabel centers, adjacency graph, 48/58-to-69 migration, and geofencing.
+version: 0.1.0
+homepage: https://github.com/naeimDz/algeria_geo
+repository: https://github.com/naeimDz/algeria_geo/tree/main/packages/algeria_geo_core
+issue_tracker: https://github.com/naeimDz/algeria_geo/issues
+topics:
+  - algeria
+  - wilayas
+  - geospatial
+  - geo
+  - offline
+
+environment:
+  sdk: '>=3.6.0 <4.0.0'
+
+resolution: workspace
+
+dev_dependencies:
+  lints: ^5.0.0
+  test: ^1.25.0

@@ -1,0 +1,22 @@
+name: algeria_geo_example
+description: Interactive showcase for algeria_geo (69 wilayas map, controller, OKLab choropleth, adjacency, picker, migration).
+publish_to: none
+
+environment:
+  sdk: '>=3.6.0 <4.0.0'
+  flutter: '>=3.27.0'
+
+resolution: workspace
+
+dependencies:
+  algeria_geo: ^0.1.0
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_lints: ^5.0.0
+  flutter_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true

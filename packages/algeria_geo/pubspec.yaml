@@ -1,0 +1,30 @@
+name: algeria_geo
+description: >-
+  Offline interactive Flutter map and location picker for Algeria's 69 wilayas,
+  built on algeria_geo_core with OKLab choropleth scales and PNG export.
+version: 0.1.0
+homepage: https://github.com/naeimDz/algeria_geo
+repository: https://github.com/naeimDz/algeria_geo/tree/main/packages/algeria_geo
+issue_tracker: https://github.com/naeimDz/algeria_geo/issues
+topics:
+  - algeria
+  - wilayas
+  - map
+  - choropleth
+  - geo
+
+environment:
+  sdk: '>=3.6.0 <4.0.0'
+  flutter: '>=3.27.0'
+
+resolution: workspace
+
+dependencies:
+  algeria_geo_core: ^0.1.0
+  flutter:
+    sdk: flutter
+
+dev_dependencies:
+  flutter_lints: ^5.0.0
+  flutter_test:
+    sdk: flutter
