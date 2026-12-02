@@ -400,52 +400,62 @@ class _AlgeriaMapState extends State<AlgeriaMap> {
                             child: Stack(
                               fit: StackFit.expand,
                               children: [
-                                // Static polygon layer cached in GPU texture.
-                                RepaintBoundary(
-                                  child: CustomPaint(
-                                    size: size,
-                                    painter: _StaticWilayaMapPainter(
-                                      geo: geo,
-                                      pathCache: pathCache,
-                                      colorForWilaya: widget.colorForWilaya ??
-                                          _defaultColor,
-                                      selectedCode: paddedSelected,
-                                      hoveredCode: _hoveredCode,
-                                      highlightedCodes: widget.highlightedCodes,
-                                      borderColor: widget.borderColor,
-                                      selectedBorderColor:
-                                          widget.selectedBorderColor,
-                                    ),
-                                  ),
+                                // Vector polygon & border layer (isolated from 60fps pin pulses).
+                                AnimatedBuilder(
+                                  animation: _transformController,
+                                  builder: (context, _) {
+                                    return CustomPaint(
+                                      size: size,
+                                      isComplex: true,
+                                      painter: _StaticWilayaMapPainter(
+                                        geo: geo,
+                                        pathCache: pathCache,
+                                        colorForWilaya: widget.colorForWilaya ??
+                                            _defaultColor,
+                                        selectedCode: paddedSelected,
+                                        hoveredCode: _hoveredCode,
+                                        highlightedCodes:
+                                            widget.highlightedCodes,
+                                        borderColor: widget.borderColor,
+                                        selectedBorderColor:
+                                            widget.selectedBorderColor,
+                                        zoomScale: _transformController.value
+                                            .getMaxScaleOnAxis(),
+                                      ),
+                                    );
+                                  },
                                 ),
-                                // Zoom-aware LOD labels + dynamic GPS pins layer.
+                                // Zoom-aware LOD labels + 60fps pulsing GPS pins layer.
                                 if (widget.showWilayaCodes ||
                                     widget.pins.isNotEmpty)
-                                  AnimatedBuilder(
-                                    animation: Listenable.merge([
-                                      pulseAnim,
-                                      _transformController,
-                                    ]),
-                                    builder: (context, _) {
-                                      return CustomPaint(
-                                        size: size,
-                                        painter: _DynamicMapOverlayPainter(
-                                          geo: geo,
-                                          showWilayaCodes:
-                                              widget.showWilayaCodes,
-                                          selectedCode: paddedSelected,
-                                          hoveredCode: _hoveredCode,
-                                          highlightedCodes:
-                                              widget.highlightedCodes,
-                                          fontFamily: defaultFontFamily,
-                                          pins: widget.pins,
-                                          pulsePhase: pulseAnim.value,
-                                          zoomScale: _transformController.value
-                                              .getMaxScaleOnAxis(),
-                                          borderColor: widget.borderColor,
-                                        ),
-                                      );
-                                    },
+                                  RepaintBoundary(
+                                    child: AnimatedBuilder(
+                                      animation: Listenable.merge([
+                                        pulseAnim,
+                                        _transformController,
+                                      ]),
+                                      builder: (context, _) {
+                                        return CustomPaint(
+                                          size: size,
+                                          painter: _DynamicMapOverlayPainter(
+                                            geo: geo,
+                                            showWilayaCodes:
+                                                widget.showWilayaCodes,
+                                            selectedCode: paddedSelected,
+                                            hoveredCode: _hoveredCode,
+                                            highlightedCodes:
+                                                widget.highlightedCodes,
+                                            fontFamily: defaultFontFamily,
+                                            pins: widget.pins,
+                                            pulsePhase: pulseAnim.value,
+                                            zoomScale: _transformController
+                                                .value
+                                                .getMaxScaleOnAxis(),
+                                            borderColor: widget.borderColor,
+                                          ),
+                                        );
+                                      },
+                                    ),
                                   ),
                               ],
                             ),
@@ -662,6 +672,7 @@ class _StaticWilayaMapPainter extends CustomPainter {
     required this.highlightedCodes,
     required this.borderColor,
     required this.selectedBorderColor,
+    required this.zoomScale,
   });
 
   final AlgeriaGeo geo;
@@ -672,10 +683,13 @@ class _StaticWilayaMapPainter extends CustomPainter {
   final Set<String> highlightedCodes;
   final Color borderColor;
   final Color selectedBorderColor;
+  final double zoomScale;
 
   @override
   void paint(Canvas canvas, Size size) {
     final fit = _MapFitTransform.forSize(size, geo.viewBox);
+    final strokeScale =
+        fit.scale * math.pow(math.max(1.0, zoomScale), 0.90).toDouble();
 
     canvas.save();
     canvas.translate(fit.dx, fit.dy);
@@ -685,13 +699,13 @@ class _StaticWilayaMapPainter extends CustomPainter {
     final strokePaint = Paint()
       ..style = PaintingStyle.stroke
       ..color = borderColor
-      ..strokeWidth = 1.0 / fit.scale
+      ..strokeWidth = 0.95 / strokeScale
       ..strokeJoin = StrokeJoin.round;
 
     final selectedStroke = Paint()
       ..style = PaintingStyle.stroke
       ..color = selectedBorderColor
-      ..strokeWidth = 2.2 / fit.scale
+      ..strokeWidth = 2.1 / strokeScale
       ..strokeJoin = StrokeJoin.round;
 
     final hasFilter = highlightedCodes.isNotEmpty;
@@ -729,11 +743,13 @@ class _StaticWilayaMapPainter extends CustomPainter {
 
   @override
   bool shouldRepaint(covariant _StaticWilayaMapPainter oldDelegate) =>
+      oldDelegate.colorForWilaya != colorForWilaya ||
       oldDelegate.selectedCode != selectedCode ||
       oldDelegate.hoveredCode != hoveredCode ||
       oldDelegate.highlightedCodes != highlightedCodes ||
       oldDelegate.borderColor != borderColor ||
       oldDelegate.selectedBorderColor != selectedBorderColor ||
+      oldDelegate.zoomScale != zoomScale ||
       oldDelegate.geo != geo;
 }
 

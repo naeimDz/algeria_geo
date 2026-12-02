@@ -63,17 +63,32 @@ class _AlgeriaLocationPickerState extends State<AlgeriaLocationPicker> {
   @override
   void initState() {
     super.initState();
+    _syncSelectionFromWidget();
+  }
+
+  @override
+  void didUpdateWidget(covariant AlgeriaLocationPicker oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.initialWilayaCode != widget.initialWilayaCode ||
+        oldWidget.initialCommuneCode != widget.initialCommuneCode ||
+        oldWidget.geo != widget.geo) {
+      _syncSelectionFromWidget();
+    }
+  }
+
+  void _syncSelectionFromWidget() {
     _selectedWilaya = (widget.initialWilayaCode == null
             ? null
             : _geo.wilayaByCode(widget.initialWilayaCode!)) ??
         _geo.wilayas.first;
     final communes = _geo.communesOf(_selectedWilaya.code);
+    Commune? matched;
     if (widget.initialCommuneCode != null) {
-      _selectedCommune = communes
+      matched = communes
           .where((c) => c.code == widget.initialCommuneCode)
           .firstOrNull;
     }
-    _selectedCommune ??= communes.isNotEmpty ? communes.first : null;
+    _selectedCommune = matched ?? (communes.isNotEmpty ? communes.first : null);
   }
 
   void _selectWilaya(Wilaya wilaya) {

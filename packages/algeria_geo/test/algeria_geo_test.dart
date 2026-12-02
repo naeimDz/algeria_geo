@@ -163,4 +163,71 @@ void main() {
     expect(find.text('50'), findsOneWidget);
     expect(find.text('1000'), findsOneWidget);
   });
+
+  testWidgets(
+    'switching to AlgeriaMap.choropleth repaints and picker syncs initialWilayaCode',
+    (tester) async {
+      final controller = AlgeriaMapController();
+      addTearDown(controller.dispose);
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                SizedBox(
+                  height: 220,
+                  child: AlgeriaMap(
+                    controller: controller,
+                    selectedWilayaCode: '09',
+                  ),
+                ),
+                AlgeriaLocationPicker(
+                  initialWilayaCode: '68',
+                  onChanged: (_) {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final defaultPng = await tester.runAsync(
+        () => controller.capturePngBytes(pixelRatio: 1.0),
+      );
+
+      await tester.pumpWidget(
+        MaterialApp(
+          home: Scaffold(
+            body: Column(
+              children: [
+                SizedBox(
+                  height: 220,
+                  child: AlgeriaMap.choropleth(
+                    controller: controller,
+                    values: const {'16': 1400, '09': 540, '11': 120},
+                    selectedWilayaCode: '09',
+                  ),
+                ),
+                AlgeriaLocationPicker(
+                  initialWilayaCode: '09',
+                  onChanged: (_) {},
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+      await tester.pumpAndSettle();
+
+      final choroplethPng = await tester.runAsync(
+        () => controller.capturePngBytes(pixelRatio: 1.0),
+      );
+      expect(defaultPng, isNotNull);
+      expect(choroplethPng, isNotNull);
+      expect(choroplethPng, isNot(equals(defaultPng)));
+      expect(find.textContaining('09 —'), findsOneWidget);
+    },
+  );
 }
